@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingvar's Hotdog Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #FFC107 0%, #FF9800 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: #FFDB00;
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            width: 1000px;
+            height: 550px;
+            overflow: visible;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            margin: 5px 0;
+        }
+
+        h1 {
+            color: #0051BA;
+            font-size: 1.6em;
+            margin-bottom: 3px;
+        }
+
+        .game-info {
+            display: none;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #0051BA;
+        }
+
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .assembly-zone {
+            background: transparent;
+            padding: 10px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            order: 2;
+            overflow: visible;
+            transform: translateY(-30px);
+        }
+
+        .assembly-zone h2 {
+            color: #0051BA;
+            margin-bottom: 10px;
+            text-align: left;
+            font-size: 1.1em;
+        }
+
+        .ingredient-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            margin-bottom: 8px;
+            min-height: 90px;
+            flex-wrap: wrap;
+            transform: translateY(160px);
+            position: relative;
+            z-index: 20;
+        }
+
+        .assembly-bottom {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 15px;
+            position: relative;
+            min-height: 140px;
+            margin: 0 -280px;
+            z-index: 1;
+        }
+
+        .hand-controls {
+            display: contents;
+        }
+
+        .hand-control {
+            width: 450px;
+            opacity: 1;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            transform: translateY(-45%);
+        }
+
+        .hand-control.left {
+            align-self: flex-end;
+        }
+
+        .hand-control.right {
+            align-self: flex-end;
+        }
+
+        .current-hotdog {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            border-radius: 10px;
+            padding: 8px;
+            min-height: 150px;
+            position: relative;
+            transform: translateY(-140%);
+            pointer-events: none;
+        }
+
+        .ingredient-item {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 138px;
+            padding: 10px;
+            background: transparent;
+            border: 3px solid transparent;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .ingredient-item img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .ingredient-item[data-ingredient="bread"] img,
+        .ingredient-item[data-ingredient="sausage"] img {
+            width: 150%;
+        }
+
+        .ingredient-item[data-ingredient="ketchup"] img,
+        .ingredient-item[data-ingredient="mustard"] img {
+            width: 60%;
+        }
+
+        .ingredient-item span {
+            display: none;
+        }
+
+        .ingredient-item:hover {
+            transform: scale(1.1);
+            border-color: #0051BA;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .ingredient-item.used {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .ingredient-item.correct {
+            animation: correctPulse 0.5s ease;
+        }
+
+        .ingredient-item.wrong {
+            animation: wrongShake 0.5s ease;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); border-color: transparent; }
+            50% { transform: scale(1.2); border-color: #4CAF50; }
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); border-color: transparent; }
+            25% { transform: translateX(-10px); border-color: #f44336; }
+            75% { transform: translateX(10px); border-color: #f44336; }
+        }
+
+        .current-hotdog img {
+            max-width: 50%;
+            max-height: 50%;
+            object-fit: contain;
+            transition: all 0.5s ease;
+        }
+
+        .current-hotdog .placeholder {
+            color: #0051BA;
+            font-size: 1.2em;
+            text-align: center;
+        }
+
+        .current-hotdog img.flying-to-ingvar {
+            animation: flyToIngvarNew 0.4s ease-in-out forwards;
+        }
+
+        @keyframes flyToIngvarNew {
+            0% {
+                transform: translate(0, 0) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(0, -200px) scale(0.9) rotate(10deg);
+            }
+            100% {
+                transform: translate(0, -400px) scale(0.4) rotate(20deg);
+                opacity: 0;
+            }
+        }
+
+        .current-hotdog img.wrong-wiggle {
+            animation: wrongWiggle 0.5s ease;
+        }
+
+        @keyframes wrongWiggle {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            75% { transform: translateX(10px) rotate(5deg); }
+        }
+
+        .current-hotdog img.flying-away {
+            animation: flyAway 0.4s ease-in-out forwards;
+        }
+
+        @keyframes flyAway {
+            0% {
+                transform: translate(0, 0) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-200px, -300px) scale(0.3) rotate(-180deg);
+                opacity: 0;
+            }
+        }
+
+        .hand-control.left.reaching {
+            animation: handReach 0.6s ease;
+        }
+
+        .hand-control.right.reaching {
+            animation: handReach 0.6s ease;
+        }
+
+        @keyframes handReach {
+            0%, 100% { transform: translateY(-45%) rotate(0deg); }
+            25% { transform: translateY(-45%) rotate(-3deg); }
+            75% { transform: translateY(-45%) rotate(3deg); }
+        }
+
+        .ingvar-zone {
+            background: transparent;
+            padding: 10px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            order: 1;
+        }
+
+        .ingvar-zone h2 {
+            display: none;
+        }
+
+        .ingvar-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: center;
+        }
+
+        .ingvar-stats.left {
+            order: 1;
+            position: relative;
+        }
+
+        .ingvar-stats.right {
+            order: 3;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 3.75em;
+            font-weight: bold;
+            color: #0051BA;
+        }
+
+        .ingvar-container {
+            position: relative;
+            width: 100%;
+            max-width: 280px;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            order: 2;
+            z-index: 1;
+            clip-path: circle(40% at 50% 50%);
+            background: #FFDB00;
+        }
+
+        .ingvar-wrapper {
+            position: relative;
+            order: 2;
+            width: 280px;
+            height: 200px;
+        }
+
+        .ingvar {
+            max-width: 100%;
+            max-height: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .ingvar-arm {
+            position: absolute;
+            max-width: 62%;
+            top: 70%;
+            left: 75%;
+            transform: translateX(-50%);
+            z-index: 2;
+            transform-origin: bottom center;
+        }
+
+        .ingvar-arm.waving {
+            animation: armTilt 0.3s ease-in-out 3;
+        }
+
+        @keyframes armTilt {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            25% { transform: translateX(-50%) rotate(-5deg); }
+            75% { transform: translateX(-50%) rotate(5deg); }
+        }
+
+        .speech-bubble {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            font-weight: bold;
+            color: #0051BA;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 15;
+            white-space: nowrap;
+        }
+
+        .speech-bubble.show {
+            opacity: 1;
+        }
+
+        .start-screen, .end-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 81, 186, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .start-screen h1, .end-screen h1 {
+            color: white;
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        .start-screen p, .end-screen p {
+            font-size: 1.3em;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .start-btn, .restart-btn {
+            padding: 20px 50px;
+            font-size: 1.5em;
+            background: #FFDB00;
+            color: #0051BA;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .start-btn:hover, .restart-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(255, 219, 0, 0.5);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .final-score {
+            font-size: 4em;
+            margin: 20px 0;
+            color: #FFDB00;
+        }
+
+        .high-score {
+            font-size: 2em;
+            margin: 10px 0 30px 0;
+            color: white;
+        }
+
+        .high-score-label {
+            font-size: 1.2em;
+            color: #FFDB00;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div class="start-screen" id="startScreen">
+        <h1>🌭 Ingvars Varmkorvsbygge 🌭</h1>
+        <p>Build Ingvars Varmkorv as fast as you can!</p>
+        <p>Wrong order? Start over!</p>
+        <button class="start-btn" onclick="startGame()">Start Cooking!</button>
+    </div>
+
+    <!-- End Screen -->
+    <div class="end-screen hidden" id="endScreen">
+        <h1>Time's Up!</h1>
+        <p>Hotdogs Served to Ingvar:</p>
+        <div class="final-score" id="finalScore">0</div>
+        <div class="high-score-label">High Score</div>
+        <div class="high-score" id="highScore">0</div>
+        <button class="restart-btn" onclick="restartGame()">Play Again!</button>
+    </div>
+
+    <!-- Game Container -->
+    <div class="game-container">
+        <div class="header">
+            <h1>🌭 Ingvars Varmkorvsbygge 🌭</h1>
+            <p style="color: #0051BA; font-size: 1.2em; margin-top: 10px;">Build Ingvars Varmkorv as fast as you can!</p>
+        </div>
+
+        <div class="game-area">
+            <!-- Ingvar Zone -->
+            <div class="ingvar-zone">
+                <!-- Time Counter (Left) -->
+                <div class="ingvar-stats left">
+                    <div class="stat-label">Time Left</div>
+                    <div class="stat-value" id="timer">60</div>
+                </div>
+
+                <!-- Ingvar -->
+                <div class="ingvar-wrapper">
+                    <div class="speech-bubble" id="speechBubble">Yum!</div>
+                    <div class="ingvar-container" id="ingvarContainer">
+                        <img src="Ingvar 1.png?v=3" alt="Ingvar" class="ingvar" id="ingvar">
+                    </div>
+                    <img src="Ingvars arm.png?v=3" alt="Arm" class="ingvar-arm" id="ingvarArm">
+                </div>
+
+                <!-- Score Counter (Right) -->
+                <div class="ingvar-stats right">
+                    <div class="stat-label">Korv Counter</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+            </div>
+
+            <!-- Assembly Zone -->
+            <div class="assembly-zone">
+                <!-- Ingredient Selection (randomized) -->
+                <div class="ingredient-display" id="ingredientDisplay">
+                    <!-- Dynamically populated -->
+                </div>
+
+                <!-- Bottom area with hands and landing zone -->
+                <div class="assembly-bottom">
+                    <img src="Left hand.png" alt="Left Hand" class="hand-control left" id="leftHand">
+                    
+                    <!-- Current Hotdog Being Built -->
+                    <div class="current-hotdog" id="currentHotdog">
+                        <div class="placeholder">Click ingredients above!</div>
+                    </div>
+                    
+                    <img src="Right hand.png" alt="Right Hand" class="hand-control right" id="rightHand">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let timeLeft = 60;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('ingvarHighScore')) || 0;
+        let gameActive = false;
+        let timerInterval;
+        
+        // Correct order for building a hotdog
+        const correctOrder = ['bread', 'sausage', 'ketchup', 'mustard'];
+        let currentStep = 0;
+        let usedIngredients = [];
+        
+        // Ingredient definitions
+        const ingredients = {
+            bread: { name: 'Bread', image: 'Tomt korvbröd.png', display: 'Tomt korvbröd.png', wrongImage: 'Tomt korvbröd.png' },
+            sausage: { name: 'Sausage', image: 'Korv.png', display: 'Fullt korvbröd.png', wrongImage: 'Korv.png' },
+            ketchup: { name: 'Ketchup', image: 'Ketchup.png', display: 'Fullt korvbröd Ketchup.png', wrongImage: 'Ketchup 2.png' },
+            mustard: { name: 'Mustard', image: 'SEnap.png', display: 'Fullt korvbröd Senap.png', wrongImage: 'Mustard 2.png' }
+        };
+
+        const speech = [
+            "Gött Mos"
+        ];
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            gameActive = true;
+            timeLeft = 60;
+            score = 0;
+            updateDisplay();
+            setupIngredients();
+            
+            timerInterval = setInterval(() => {
+                if (gameActive && timeLeft > 0) {
+                    timeLeft--;
+                    document.getElementById('timer').textContent = timeLeft;
+                    
+                    if (timeLeft === 0) {
+                        endGame();
+                    }
+                }
+            }, 1000);
+        }
+
+        function setupIngredients() {
+            const display = document.getElementById('ingredientDisplay');
+            
+            // Randomize ingredient order
+            const shuffled = [...correctOrder].sort(() => Math.random() - 0.5);
+            
+            display.innerHTML = '';
+            shuffled.forEach(key => {
+                const item = ingredients[key];
+                const div = document.createElement('div');
+                div.className = 'ingredient-item';
+                div.dataset.ingredient = key;
+                div.onclick = () => selectIngredient(key, div);
+                div.innerHTML = `
+                    <img src="${item.image}" alt="${item.name}">
+                    <span>${item.name}</span>
+                `;
+                display.appendChild(div);
+            });
+        }
+
+        function selectIngredient(ingredientKey, element) {
+            if (!gameActive) return;
+            
+            const currentHotdogDiv = document.getElementById('currentHotdog');
+            const existingImg = currentHotdogDiv.querySelector('img');
+            
+            // Check if this is the correct next ingredient
+            const expectedIngredient = correctOrder[currentStep];
+            const isCorrect = (ingredientKey === expectedIngredient);
+            
+            // If there's an existing item and we're clicking wrong, fly the existing item away
+            if (existingImg && !isCorrect) {
+                existingImg.classList.add('flying-away');
+                setTimeout(() => {
+                    processIngredientClick(ingredientKey, element);
+                }, 150);
+                return;
+            }
+            
+            processIngredientClick(ingredientKey, element);
+        }
+
+        function processIngredientClick(ingredientKey, element) {
+            // Animate hand reach
+            animateHandReach();
+            
+            // Check if correct ingredient
+            const expectedIngredient = correctOrder[currentStep];
+            
+            if (ingredientKey === expectedIngredient) {
+                // Correct!
+                element.classList.add('correct');
+                setTimeout(() => {
+                    element.classList.remove('correct');
+                    element.classList.add('used');
+                }, 500);
+                
+                usedIngredients.push(ingredientKey);
+                currentStep++;
+                
+                // Update hotdog display
+                updateHotdogDisplay(ingredientKey, false);
+                
+                // Check if hotdog is complete
+                if (currentStep === correctOrder.length) {
+                    setTimeout(() => {
+                        serveHotdog();
+                    }, 400);
+                }
+            } else {
+                // Wrong! Reset progress
+                currentStep = 0;
+                usedIngredients = [];
+                
+                // Re-enable all used ingredients
+                document.querySelectorAll('.ingredient-item.used').forEach(item => {
+                    item.classList.remove('used');
+                });
+                
+                element.classList.add('wrong');
+                setTimeout(() => {
+                    element.classList.remove('wrong');
+                }, 500);
+                
+                // Show the wrong item between hands and make it wiggle
+                updateHotdogDisplay(ingredientKey, true);
+                
+                // Add wiggle animation
+                setTimeout(() => {
+                    const img = document.querySelector('#currentHotdog img');
+                    if (img) {
+                        img.classList.add('wrong-wiggle');
+                        setTimeout(() => img.classList.remove('wrong-wiggle'), 500);
+                    }
+                }, 100);
+            }
+        }
+
+        function animateHandReach() {
+            const leftHand = document.getElementById('leftHand');
+            const rightHand = document.getElementById('rightHand');
+            
+            // Animate both hands
+            leftHand.classList.add('reaching');
+            rightHand.classList.add('reaching');
+            
+            setTimeout(() => {
+                leftHand.classList.remove('reaching');
+                rightHand.classList.remove('reaching');
+            }, 600);
+        }
+
+        function updateHotdogDisplay(ingredientKey, isWrong = false) {
+            const hotdogDiv = document.getElementById('currentHotdog');
+            const item = ingredients[ingredientKey];
+            
+            let imgSrc;
+            if (isWrong) {
+                // Use the wrong-order image for ketchup and mustard, regular image for others
+                imgSrc = item.wrongImage;
+            } else {
+                imgSrc = item.display;
+            }
+            
+            hotdogDiv.innerHTML = `<img src="${imgSrc}" alt="Current Hotdog" data-wrong="${isWrong}">`;
+        }
+
+        function serveHotdog() {
+            if (!gameActive) return;
+            
+            score++;
+            updateDisplay();
+            
+            // Animate hotdog flying to Ingvar
+            const hotdogImg = document.querySelector('#currentHotdog img');
+            if (hotdogImg) {
+                hotdogImg.classList.add('flying-to-ingvar');
+            }
+            
+            // Ingvar chewing animation
+            setTimeout(() => {
+                const arm = document.getElementById('ingvarArm');
+                arm.classList.add('waving');
+                showSpeechBubble();
+                
+                setTimeout(() => {
+                    arm.classList.remove('waving');
+                }, 900);
+            }, 200);
+            
+            // Reset for next hotdog
+            setTimeout(() => {
+                resetHotdog();
+            }, 600);
+        }
+
+        function showSpeechBubble() {
+            const bubble = document.getElementById('speechBubble');
+            bubble.textContent = speech[Math.floor(Math.random() * speech.length)];
+            bubble.classList.add('show');
+            
+            setTimeout(() => {
+                bubble.classList.remove('show');
+            }, 750);
+        }
+
+        function resetHotdog() {
+            currentStep = 0;
+            usedIngredients = [];
+            
+            const hotdogDiv = document.getElementById('currentHotdog');
+            hotdogDiv.innerHTML = '<div class="placeholder">Click ingredients above!</div>';
+            
+            // Re-enable all ingredients
+            setupIngredients();
+        }
+
+        function updateDisplay() {
+            document.getElementById('timer').textContent = timeLeft;
+            document.getElementById('score').textContent = score;
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            
+            // Update high score if current score is higher
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('ingvarHighScore', highScore);
+            }
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('highScore').textContent = highScore;
+            document.getElementById('endScreen').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            document.getElementById('endScreen').classList.add('hidden');
+            resetHotdog();
+            startGame();
+        }
+    </script>
+</body>
+</html>
